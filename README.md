@@ -38,6 +38,7 @@ Test emulator (ports claimed in `~/Projects/PORTS.md`):
 | `service/AlertPlayer.kt` | SoundPool on USAGE_ALARM plus vibration with alarm attributes |
 | `ui/` | Start and running screens, sheets, summary/export, full log, past codes, settings, catalog editor |
 | `tools/make_sounds.py` | Generates the alert chimes (synthesized here, CC0) |
+| `site/` | Landing page at https://coehd.robbiemed.org (static Cloudflare Worker; `cd site && npx wrangler@4 deploy`, Node ≥ 22). The APK link is `releases/latest/download/CodeRecorder.apk`, so every release must attach the APK under that exact name |
 
 ## Decisions the spec left open
 
