@@ -15,6 +15,7 @@ enum class Alert(val res: Int, val pattern: LongArray) {
     CYCLE_END(R.raw.cycle_end, longArrayOf(0, 300, 150, 300)),
     EPI_AMBER(R.raw.epi_amber, longArrayOf(0, 600)),
     EPI_RED(R.raw.epi_red, longArrayOf(0, 600, 200, 600)),
+    CPR_PAUSED(R.raw.pause_beep, longArrayOf(0, 150, 100, 150)),
 }
 
 /** Alert tones on the alarm stream (silent mode and the ringer do not mute it) plus vibration. */

@@ -22,8 +22,8 @@ android {
         minSdk = 29
         targetSdk = 36
         // Fixed values (no build dates) so builds are reproducible for F-Droid.
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
     }
 
     signingConfigs {

@@ -138,8 +138,22 @@ fun RunningScreen(vm: MainViewModel, onToggleRecord: () -> Unit) {
                 PressButton(Modifier.weight(1f).fillMaxSize(), color = C.shock, onHold = { vm.logShock(it, true) }, onTap = { vm.logShock(it, false) }) {
                     ButtonLabel("SHOCK", "$nextEnergy J")
                 }
-                PressButton(Modifier.weight(1f).fillMaxSize(), color = C.rhythm, onTap = { vm.rhythmCheck(it) }) {
-                    ButtonLabel("RHYTHM CHECK", size = 19)
+                val paused = state.cprPausedMs
+                if (paused != null && state.inArrest) {
+                    // CPR is paused (rhythm/pulse check or a logged pause): this button resumes it.
+                    // From 10 s hands-off it flashes red; the service beeps at the same moment.
+                    val over = paused >= vm.settings.collectAsState().value.thresholds.pauseAlertMs
+                    val flashOn = over && (now / 500) % 2 == 0L
+                    PressButton(
+                        Modifier.weight(1f).fillMaxSize(),
+                        color = if (!over) C.rhythm else if (flashOn) C.start else Color(0xFF7F0000),
+                        border = if (over) Color.White else null,
+                        onTap = { vm.resumeCpr(it) },
+                    ) { ButtonLabel("RESUME CPR", "paused ${Fmt.ago(paused)}", size = 19) }
+                } else {
+                    PressButton(Modifier.weight(1f).fillMaxSize(), color = C.rhythm, onTap = { vm.rhythmCheck(it) }) {
+                        ButtonLabel("RHYTHM CHECK", size = 19)
+                    }
                 }
             }
             Row(Modifier.fillMaxWidth().height(84.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -94,7 +94,7 @@ object Fmt {
                 else -> "Shock" + (e.energyJ?.let { " $it J" } ?: "")
             }
             EventType.RHYTHM -> buildString {
-                append("Rhythm check")
+                append(e.label.ifBlank { "Rhythm check" })
                 if (e.rhythm != null) append(": ").append(e.rhythm)
                 if (!e.value.isNullOrBlank()) append(", ").append(e.value)
             }

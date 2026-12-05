@@ -25,6 +25,11 @@ object Seed {
     const val P_PACING = "el_pacing"
     const val P_DSED = "el_dsed"
     const val P_VECTOR = "el_vector"
+    const val P_CPR_PAUSE = "cpr_pause"
+    /** Procedures that mean compressions are running again. */
+    val CPR_RESUMING = setOf("cpr_start", "mcpr_on")
+    /** "CPR paused" reasons that become a rhythm/pulse check. */
+    val CHECK_REASONS = setOf("Rhythm check", "Pulse check")
 
     /** Bump when default items are added, so existing installs get them (without touching user edits). */
     const val VERSION = 3
@@ -97,7 +102,7 @@ object Seed {
             proc("cpr_switch", "CPR", "Compressor switch"),
             proc("mcpr_on", "CPR", "Mechanical CPR on"),
             proc("mcpr_off", "CPR", "Mechanical CPR off"),
-            proc("cpr_pause", "CPR", "CPR paused", options = "Rhythm check|Pulse check|Shock|Intubation|Line placement|Mechanical CPR|Transport|Other"),
+            proc(P_CPR_PAUSE, "CPR", "CPR paused", options = "Rhythm check|Pulse check|Shock|Intubation|Line placement|Mechanical CPR|Transport|Other"),
             proc("bvm", "Airway", "BVM"),
             proc("sga", "Airway", "Supraglottic airway"),
             proc("intubation", "Airway", "Intubation", inputs = "Tube size:mm;Attempt:#"),

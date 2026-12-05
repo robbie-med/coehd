@@ -265,3 +265,49 @@ class PrecipitatesTest {
         assertEquals(null, p.recentConflict("epi", hist, 1_000))
     }
 }
+
+class CprPauseTest {
+    private fun resume(at: Long) = ev(EventType.STATE, at, sub = Subtype.CPR_RESUME, label = "CPR resumed")
+    private fun pause(at: Long) = ev(EventType.PROCEDURE, at, label = "CPR paused").copy(catalogItemId = "cpr_pause")
+
+    @Test
+    fun rhythmCheckPausesAndResumeStartsTheNextCycle() {
+        val check = ev(EventType.RHYTHM, 120_000, label = "Rhythm check", rhythm = "VF")
+        val paused = CodeEngine.compute(session(), listOf(check), 127_000, Thresholds())
+        assertEquals(120_000L, paused.cprPausedSinceOffsetMs)
+        assertEquals(7_000L, paused.cprPausedMs)
+        assertEquals(2, paused.cycleNumber)
+
+        val resumed = CodeEngine.compute(session(), listOf(check, resume(130_000)), 140_000, Thresholds())
+        assertEquals(null, resumed.cprPausedSinceOffsetMs)
+        assertEquals(130_000L, resumed.cycleStartOffsetMs)
+        assertEquals(10_000L, resumed.cycleElapsedMs)
+        assertEquals(2, resumed.cycleNumber)
+    }
+
+    @Test
+    fun forgottenResumeStillRunsTheCycleFromTheCheck() {
+        val check = ev(EventType.RHYTHM, 120_000, label = "Rhythm check")
+        val st = CodeEngine.compute(session(), listOf(check), 240_000, Thresholds())
+        assertEquals(Level.RED, st.cycleLevel)
+    }
+
+    @Test
+    fun otherPauseDoesNotRestartTheCycle() {
+        val st = CodeEngine.compute(session(), listOf(pause(50_000)), 55_000, Thresholds())
+        assertEquals(5_000L, st.cprPausedMs)
+        val after = CodeEngine.compute(session(), listOf(pause(50_000), resume(60_000)), 70_000, Thresholds())
+        assertEquals(null, after.cprPausedMs)
+        assertEquals(0L, after.cycleStartOffsetMs)
+        assertEquals(1, after.cycleNumber)
+    }
+
+    @Test
+    fun pulsePresentEndsThePause() {
+        val check = ev(EventType.RHYTHM, 120_000, label = "Pulse check", rhythm = "Pulse present")
+        val st = CodeEngine.compute(session(), listOf(check), 125_000, Thresholds())
+        assertEquals(null, st.cprPausedMs)
+        assertEquals(false, st.inArrest)
+        assertEquals("Pulse check: Pulse present", org.robbiemed.coderecorder.domain.Fmt.describe(check))
+    }
+}

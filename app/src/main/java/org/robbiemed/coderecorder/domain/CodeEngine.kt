@@ -11,6 +11,8 @@ data class Thresholds(
     val cyclePreAlertMs: Long = 15_000,
     val epiAmberMs: Long = 180_000,
     val epiRedMs: Long = 300_000,
+    /** Hands-off alert: RESUME CPR flashes red and beeps from here, then beeps again every interval. */
+    val pauseAlertMs: Long = 10_000,
 )
 
 enum class Level { NEUTRAL, AMBER, RED, PAUSED }
@@ -38,6 +40,10 @@ data class CodeState(
     val amioTotalMg: Double,
     val lidoTotalMg: Double,
     val initialRhythm: String?,
+    /** Set while compressions are paused (rhythm/pulse check or a logged CPR pause) and not yet resumed. */
+    val cprPausedSinceOffsetMs: Long?,
+    /** Hands-off time of the current pause. */
+    val cprPausedMs: Long?,
     /** catalogItemId -> (dose count, last offset) for "last given X ago". */
     val drugHistory: Map<String, Pair<Int, Long>>,
     /** Infusions currently running: catalogItemId -> last START/RATE event. */
@@ -71,30 +77,55 @@ object CodeEngine {
         var amio = 0.0
         var lido = 0.0
         var initialRhythm: String? = null
+        var pausedSince: Long? = null
+        var pauseIsCheck = false
+        // Compressions resumed: a pause for a check starts the next cycle now; other pauses leave the cycle alone.
+        fun resume(at: Long) {
+            if (pausedSince != null && pauseIsCheck && inArrest) cycleStart = at
+            pausedSince = null
+            pauseIsCheck = false
+        }
         val history = HashMap<String, Pair<Int, Long>>()
         val infusions = LinkedHashMap<String, EventEntity>()
 
         for (e in log) {
             when (e.type) {
                 EventType.STATE -> when (e.subtype) {
-                    Subtype.ROSC -> inArrest = false
+                    Subtype.ROSC -> {
+                        inArrest = false
+                        pausedSince = null
+                    }
                     Subtype.REARREST -> if (!inArrest) {
                         inArrest = true
                         cycleStart = e.eventOffsetMs
                         cycles++
                     }
                     Subtype.CYCLE -> if (inArrest) {
+                        pausedSince = null
                         cycleStart = e.eventOffsetMs
                         cycles++
                     }
+                    Subtype.CPR_RESUME -> resume(e.eventOffsetMs)
+                }
+                EventType.PROCEDURE -> when (e.catalogItemId) {
+                    Seed.P_CPR_PAUSE -> if (inArrest && pausedSince == null) {
+                        pausedSince = e.eventOffsetMs
+                        pauseIsCheck = false
+                    }
+                    in Seed.CPR_RESUMING -> resume(e.eventOffsetMs)
                 }
                 EventType.RHYTHM -> {
                     if (initialRhythm == null && e.rhythm != null && e.eventOffsetMs >= codeStart) initialRhythm = e.rhythm
                     if (e.rhythm == Seed.PULSE_PRESENT) {
                         inArrest = false
+                        pausedSince = null
                     } else if (inArrest) {
+                        // A rhythm or pulse check is a CPR pause. The cycle restarts here, and again at
+                        // "CPR resumed", so a forgotten resume tap never silences the cycle alerts.
                         cycleStart = e.eventOffsetMs
                         cycles++
+                        pausedSince = e.eventOffsetMs
+                        pauseIsCheck = true
                     }
                 }
                 EventType.SHOCK -> if (isShock(e)) {
@@ -158,6 +189,8 @@ object CodeEngine {
             amioTotalMg = amio,
             lidoTotalMg = lido,
             initialRhythm = initialRhythm,
+            cprPausedSinceOffsetMs = pausedSince,
+            cprPausedMs = pausedSince?.let { (now - it).coerceAtLeast(0) },
             drugHistory = history,
             runningInfusions = infusions,
         )

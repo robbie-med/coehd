@@ -189,6 +189,11 @@ class CodeService : Service() {
             val epi = st.lastEpiOffsetMs
             if (epi != null && (st.epiLevel == Level.AMBER || st.epiLevel == Level.RED)) due += "e${epi}a" to Alert.EPI_AMBER
             if (epi != null && st.epiLevel == Level.RED) due += "e${epi}r" to Alert.EPI_RED
+            // CPR paused: beep at 10 s hands-off, then every 10 s until compressions resume.
+            val since = st.cprPausedSinceOffsetMs
+            val pausedMs = st.cprPausedMs
+            val step = app.settings.value.thresholds.pauseAlertMs
+            if (since != null && pausedMs != null && pausedMs >= step) due += "p$since#${pausedMs / step}" to Alert.CPR_PAUSED
         }
         if (!alertsPrimed) {
             // Restored mid-code: don't replay thresholds already crossed.
@@ -204,6 +209,7 @@ class CodeService : Service() {
         val epi = fresh.map { it.second }.filter { it == Alert.EPI_AMBER || it == Alert.EPI_RED }.maxByOrNull { it.ordinal }
         cycle?.let { player?.play(it, cfg.cycleTones, cfg.vibration) }
         epi?.let { player?.play(it, cfg.epiTones, cfg.vibration) }
+        if (fresh.any { it.second == Alert.CPR_PAUSED }) player?.play(Alert.CPR_PAUSED, cfg.cycleTones, cfg.vibration)
     }
 
     private fun forceVolume(on: Boolean) {

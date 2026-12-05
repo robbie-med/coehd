@@ -37,6 +37,7 @@ object Subtype {
     const val TOD = "TOD"
     const val TRANSFER = "TRANSFER"
     const val CYCLE = "CYCLE" // CPR cycle clock restarted by tapping it
+    const val CPR_RESUME = "CPR_RESUME" // compressions resumed after a rhythm/pulse check or other pause
 }
 
 object SessionStatus {

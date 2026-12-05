@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontWeight
@@ -253,7 +254,9 @@ fun CommitTextField(initial: String, label: String, numeric: Boolean = false, au
 fun RhythmSheet(vm: MainViewModel, eventId: String, close: () -> Unit) {
     val ev by remember(eventId) { vm.observeEvent(eventId) }.collectAsState(null)
     val e = ev ?: return
-    SheetTitle("Rhythm check", "Logged. Pick the rhythm (one tap), or swipe down to leave it unspecified.")
+    val st by vm.codeState.collectAsState()
+    val paused = st?.cprPausedMs
+    SheetTitle(e.label.ifBlank { "Rhythm check" }, if (paused != null) "CPR paused ${Fmt.ago(paused)}" else "Pick the rhythm, or swipe down to leave it unspecified")
     SectionTitle("POCUS (optional)")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         BigChip("Cardiac activity", e.value?.endsWith("yes") == true) { vm.setPocus(e.id, if (e.value?.endsWith("yes") == true) null else true) }
@@ -269,6 +272,12 @@ fun RhythmSheet(vm: MainViewModel, eventId: String, close: () -> Unit) {
                     close()
                 }) { ButtonLabel(r, if (r == Seed.PULSE_PRESENT) "logs ROSC" else null) }
             }
+        }
+    }
+    if (paused != null) {
+        Spacer(Modifier.height(4.dp))
+        PressButton(Modifier.fillMaxWidth().height(76.dp), color = Color(0xFFECEFF1), contentColor = Color.Black, onTap = { vm.resumeCpr(it) }) {
+            ButtonLabel("RESUME CPR", "starts the next cycle")
         }
     }
 }
@@ -300,8 +309,12 @@ fun ProcedureSheet(vm: MainViewModel, eventId: String, itemId: String, close: ()
     SheetTitle(item.name, "Logged. Add details or swipe down.")
     if (item.optionList.isNotEmpty()) {
         ChipFlow(item.optionList, null) {
-            vm.setProcedureOption(e.id, it)
-            if (item.inputList.isEmpty()) close()
+            if (item.id == Seed.P_CPR_PAUSE && it in Seed.CHECK_REASONS) {
+                vm.pauseToCheck(e.id, it) // opens the rhythm/pulse check sheet
+            } else {
+                vm.setProcedureOption(e.id, it)
+                if (item.inputList.isEmpty()) close()
+            }
         }
     }
     if (item.inputList.isNotEmpty()) {

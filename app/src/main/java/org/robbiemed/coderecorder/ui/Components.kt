@@ -191,7 +191,7 @@ fun PressButton(
 fun ButtonLabel(title: String, subtitle: String? = null, size: Int = 22) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 4.dp)) {
         Text(title, fontSize = size.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = (size + 2).sp, maxLines = 2)
-        if (subtitle != null) Text(subtitle, fontSize = 14.sp, color = C.text.copy(alpha = 0.85f), textAlign = TextAlign.Center, maxLines = 1)
+        if (subtitle != null) Text(subtitle, fontSize = 14.sp, color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.85f), textAlign = TextAlign.Center, maxLines = 1)
     }
 }
 

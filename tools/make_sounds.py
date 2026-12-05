@@ -34,3 +34,10 @@ write("cycle_pre.wav", chime(1046.5))
 write("cycle_end.wav", chime(1046.5, 0.32) + silence(0.06) + chime(1318.5))
 write("epi_amber.wav", chime(523.25, 0.8))
 write("epi_red.wav", chime(523.25, 0.4) + silence(0.08) + chime(392.0, 0.8))
+
+def beep(freq, dur=0.11, amp=0.8):
+    n = int(RATE * dur)
+    return [amp * min(1.0, i / 60, (n - i) / 60) * math.sin(2 * math.pi * freq * i / RATE) for i in range(n)]
+
+# CPR paused 10 s or longer: short, sharp double beep, unlike the chimes.
+write("pause_beep.wav", beep(1760.0) + silence(0.07) + beep(1760.0))

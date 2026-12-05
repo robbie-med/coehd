@@ -246,6 +246,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun rearrest(pressElapsed: Long) = launchLog { s -> logged(repo.log(s, stateTemplate(Subtype.REARREST, "Re-arrest"), pressElapsed)) }
     fun restartCycle(pressElapsed: Long) = launchLog { s -> logged(repo.log(s, stateTemplate(Subtype.CYCLE, "CPR cycle clock restarted"), pressElapsed)) }
 
+    /** Compressions resumed after a rhythm/pulse check or a logged pause; starts the next cycle after a check. */
+    fun resumeCpr(pressElapsed: Long) = launchLog { s ->
+        logged(repo.log(s, stateTemplate(Subtype.CPR_RESUME, "CPR resumed"), pressElapsed))
+        if (sheet.value is Sheet.Rhythm) sheet.value = null
+    }
+
+    /** EVENTS → CPR paused → Rhythm check / Pulse check: the pause becomes a check and opens the check sheet. */
+    fun pauseToCheck(eventId: String, reason: String) = viewModelScope.launch {
+        val e = repo.event(eventId) ?: return@launch
+        repo.update(e.copy(type = EventType.RHYTHM, catalogItemId = null, label = reason, value = null))
+        sheet.value = Sheet.Rhythm(e.id)
+    }
+
     /** EVENTS sheet item: logged on the tap, then a detail sheet if it has choices. */
     fun logProcedure(itemId: String, pressElapsed: Long) = launchLog { s ->
         val item = item(itemId) ?: return@launchLog
