@@ -16,7 +16,7 @@ object Handoff {
     const val EMS_EPI = "ems_epi" // count
     const val EMS_MEDS = "ems_meds"
     const val AIRWAY = "airway"
-    const val ACCESS = "access"
+    const val ACCESS = "access" // several allowed, stored "IV, IO humerus"
     const val FIELD_ROSC = "field_rosc"
     const val NOTE = "note"
 
@@ -39,6 +39,21 @@ object Handoff {
     val rhythms = listOf("VF", "pVT", "PEA", "Asystole", "Unknown")
     val airways = listOf("None", "BVM", "Supraglottic airway", "Intubated")
     val accesses = listOf("None", "IV", "IO left tibia", "IO right tibia", "IO humerus")
+    const val SEP = ", "
+
+    fun accessSet(value: String?): List<String> = value?.split(SEP)?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+
+    /** Access chips are multi-select; "None" clears the others, and any site clears "None". */
+    fun toggleAccess(current: String?, tapped: String): String? {
+        val now = accessSet(current)
+        val next = when {
+            tapped in now -> now - tapped
+            tapped == "None" -> listOf("None")
+            else -> now - "None" + tapped
+        }
+        // Keep the chip order, so "IV, IO humerus" reads the same however it was tapped.
+        return next.sortedBy { accesses.indexOf(it).let { i -> if (i < 0) accesses.size else i } }.joinToString(SEP).ifEmpty { null }
+    }
 
     /** Latest live value per field. */
     fun values(events: List<EventEntity>): Map<String, EventEntity> =

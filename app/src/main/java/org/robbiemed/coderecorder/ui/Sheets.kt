@@ -516,8 +516,11 @@ fun HandoffSheet(vm: MainViewModel, close: () -> Unit) {
 
         SectionTitle("Airway placed")
         ChipFlow(Handoff.airways, vals[Handoff.AIRWAY]) { toggle(Handoff.AIRWAY, it) }
-        SectionTitle("Access placed")
-        ChipFlow(Handoff.accesses, vals[Handoff.ACCESS]) { toggle(Handoff.ACCESS, it) }
+        SectionTitle("Access placed (pick all)")
+        val access = Handoff.accessSet(vals[Handoff.ACCESS])
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Handoff.accesses.forEach { o -> BigChip(o, o in access) { vm.setHandoff(Handoff.ACCESS, Handoff.toggleAccess(vals[Handoff.ACCESS], o)) } }
+        }
         SectionTitle("ROSC in the field")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Yes", "No").forEach { BigChip(it, vals[Handoff.FIELD_ROSC] == it) { toggle(Handoff.FIELD_ROSC, it) } }

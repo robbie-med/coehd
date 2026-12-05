@@ -311,3 +311,25 @@ class CprPauseTest {
         assertEquals("Pulse check: Pulse present", org.robbiemed.coderecorder.domain.Fmt.describe(check))
     }
 }
+
+class HandoffAccessTest {
+    private val h = org.robbiemed.coderecorder.domain.Handoff
+
+    @Test
+    fun accessIsMultiSelect() {
+        var v: String? = null
+        v = h.toggleAccess(v, "IO humerus")
+        v = h.toggleAccess(v, "IV")
+        assertEquals("IV, IO humerus", v)
+        v = h.toggleAccess(v, "IO humerus")
+        assertEquals("IV", v)
+        v = h.toggleAccess(v, "IV")
+        assertEquals(null, v)
+    }
+
+    @Test
+    fun noneExcludesSites() {
+        assertEquals("None", h.toggleAccess("IV, IO left tibia", "None"))
+        assertEquals("IV", h.toggleAccess("None", "IV"))
+    }
+}
