@@ -8,6 +8,8 @@ object Seed {
     const val EPI = "epi"
     const val AMIO = "amio"
     const val LIDO = "lido"
+    const val BICARB = "bicarb"
+    val CALCIUM = setOf("cacl", "cagluc")
 
     const val GROUP_DRUGS = "Drugs"
     const val GROUP_RSI = "RSI"
@@ -25,7 +27,10 @@ object Seed {
     const val P_VECTOR = "el_vector"
 
     /** Bump when default items are added, so existing installs get them (without touching user edits). */
-    const val VERSION = 2
+    const val VERSION = 3
+
+    /** v3: bicarbonate, calcium and magnesium moved from separate quick chips into the electrolytes menu. */
+    val ELECTROLYTE_IDS = listOf(BICARB, "cacl", "cagluc", "mag")
 
     val rhythms = listOf("VF", "pVT", "PEA", "Asystole", "Pulse present", "Unclear")
     const val PULSE_PRESENT = "Pulse present"
@@ -53,13 +58,13 @@ object Seed {
         return listOf(
             bolus(EPI, "Epinephrine", 1.0, unit = "mg", route = "IV/IO", placement = Placement.PRIMARY),
             bolus(AMIO, "Amiodarone", 300.0, 150.0, "mg", "IV/IO", placement = Placement.PRIMARY),
-            bolus("bicarb", "Sodium bicarbonate", 50.0, unit = "mEq", route = "IV/IO", placement = Placement.QUICK, short = "Bicarb"),
-            bolus("cacl", "Calcium chloride", 1.0, unit = "g", route = "IV/IO", placement = Placement.QUICK, short = "Ca chloride"),
-            bolus("mag", "Magnesium sulfate", 2.0, unit = "g", route = "IV/IO", placement = Placement.QUICK, short = "Magnesium"),
+            bolus(BICARB, "Sodium bicarbonate", 50.0, unit = "mEq", route = "IV/IO", placement = Placement.ELECTROLYTES, short = "Bicarb"),
+            bolus("cacl", "Calcium chloride", 1.0, unit = "g", route = "IV/IO", placement = Placement.ELECTROLYTES, short = "Ca chloride"),
+            bolus("cagluc", "Calcium gluconate", 3.0, unit = "g", route = "IV/IO", placement = Placement.ELECTROLYTES, short = "Ca gluconate"),
+            bolus("mag", "Magnesium sulfate", 2.0, unit = "g", route = "IV/IO", placement = Placement.ELECTROLYTES, short = "Magnesium"),
             bolus(LIDO, "Lidocaine", 100.0, 50.0, "mg", "IV/IO", placement = Placement.QUICK),
             bolus("d50", "Dextrose 50%", 25.0, unit = "g", route = "IV/IO", placement = Placement.QUICK, short = "D50"),
             bolus("naloxone", "Naloxone", 2.0, unit = "mg", route = "IV/IO", placement = Placement.QUICK),
-            bolus("cagluc", "Calcium gluconate", 3.0, unit = "g", route = "IV/IO"),
             bolus("vaso", "Vasopressin", 40.0, unit = "units", route = "IV/IO"),
             bolus("atropine", "Atropine", 1.0, unit = "mg", route = "IV/IO"),
             bolus("adenosine", "Adenosine", 6.0, 12.0, "mg", "IV"),

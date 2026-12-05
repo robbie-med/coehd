@@ -55,6 +55,8 @@ object CatalogKind {
 object Placement {
     const val PRIMARY = "PRIMARY"
     const val QUICK = "QUICK"
+    /** One quick-row chip that opens a menu: bicarbonate, calcium, magnesium. */
+    const val ELECTROLYTES = "ELECTROLYTES"
     const val CATALOG = "CATALOG"
 }
 

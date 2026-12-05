@@ -363,7 +363,7 @@ fun CatalogScreen(vm: MainViewModel) {
                         Text(item.name, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = if (item.hidden) C.dim else C.text)
                         val meta = listOfNotNull(
                             item.group,
-                            when (item.placement) { Placement.PRIMARY -> "primary button"; Placement.QUICK -> "quick row"; else -> null },
+                            when (item.placement) { Placement.PRIMARY -> "primary button"; Placement.QUICK -> "quick row"; Placement.ELECTROLYTES -> "electrolytes menu"; else -> null },
                             if (item.kind != CatalogKind.PROCEDURE) (if (item.numberPad) "number pad" else Fmt.dose(item.firstDose, item.unit) + (item.laterDose?.let { " then " + Fmt.num(it) } ?: "")) else null,
                             if (item.hidden) "hidden" else null,
                         )
@@ -416,6 +416,7 @@ private fun CatalogEditDialog(item: CatalogItem, isNew: Boolean, onSave: (Catalo
                         Text("Placement", fontSize = 13.sp, color = C.dim)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             BigChip("Quick row", d.placement == Placement.QUICK, height = 44.dp) { d = d.copy(placement = Placement.QUICK) }
+                            BigChip("Electrolytes menu", d.placement == Placement.ELECTROLYTES, height = 44.dp) { d = d.copy(placement = Placement.ELECTROLYTES) }
                             BigChip("Catalog", d.placement == Placement.CATALOG, height = 44.dp) { d = d.copy(placement = Placement.CATALOG) }
                         }
                     }

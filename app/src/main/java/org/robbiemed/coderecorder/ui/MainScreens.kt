@@ -21,6 +21,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import org.robbiemed.coderecorder.domain.Precipitates
+import org.robbiemed.coderecorder.data.CatalogItem
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -117,6 +122,7 @@ fun RunningScreen(vm: MainViewModel, onToggleRecord: () -> Unit) {
     val epiItem = catalog.firstOrNull { it.id == Seed.EPI }
     val amioItem = catalog.firstOrNull { it.id == Seed.AMIO }
     val quick = vm.quickRow(catalog)
+    val lytes = vm.electrolytes(catalog)
     val nextEnergy = state.lastEnergyJ ?: vm.settings.collectAsState().value.defaultShockJ
     val amioNext = amioItem?.let { CodeEngine.nextDose(it.firstDose, it.laterDose, state.drugHistory[it.id]?.first ?: 0) }
 
@@ -149,6 +155,7 @@ fun RunningScreen(vm: MainViewModel, onToggleRecord: () -> Unit) {
             }
             // Quick drug row.
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().height(60.dp)) {
+                if (lytes.isNotEmpty()) item(key = "electrolytes") { ElectrolyteMenu(lytes, state, vm) }
                 items(quick, key = { it.id }) { item ->
                     val next = CodeEngine.nextDose(item.firstDose, item.laterDose, state.drugHistory[item.id]?.first ?: 0)
                     PressButton(
@@ -301,13 +308,77 @@ private fun LiveLog(s: SessionEntity, events: List<EventEntity>, st: CodeState, 
 
 @Composable
 private fun UndoBar(u: UndoInfo, onUndo: () -> Unit, modifier: Modifier) {
-    Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFECEFF1)).padding(start = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("Logged: ${u.text}", color = Color.Black, fontSize = 16.sp, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-        PressButton(Modifier.height(56.dp).widthIn(min = 96.dp), color = Color(0xFF0D47A1), onTap = { onUndo() }) {
-            Text("UNDO", fontWeight = FontWeight.Bold, fontSize = 17.sp, textAlign = TextAlign.Center)
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))) {
+        if (u.warning != null) {
+            Text(
+                "⚠ ${u.warning}", color = Color.Black, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth().background(C.amber).padding(horizontal = 14.dp, vertical = 8.dp),
+            )
+        }
+        Row(Modifier.fillMaxWidth().background(Color(0xFFECEFF1)).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Logged: ${u.text}", color = Color.Black, fontSize = 16.sp, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            PressButton(Modifier.height(56.dp).widthIn(min = 96.dp), color = Color(0xFF0D47A1), onTap = { onUndo() }) {
+                Text("UNDO", fontWeight = FontWeight.Bold, fontSize = 17.sp, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
+/**
+ * Quick-row chip that drops down bicarbonate, calcium and magnesium. The bicarbonate/calcium precipitation
+ * warning is always at the top; a row turns amber when the other drug was given in the last 10 minutes.
+ * Tap logs at the default, hold logs and opens the edit sheet, like every other drug button.
+ */
+@Composable
+private fun ElectrolyteMenu(items: List<CatalogItem>, state: CodeState, vm: MainViewModel) {
+    var open by remember { mutableStateOf(false) }
+    val anyRecent = items.any { Precipitates.recentConflict(it.id, state.drugHistory, state.nowOffsetMs) != null }
+    Box {
+        PressButton(
+            Modifier.height(60.dp).widthIn(min = 150.dp),
+            color = C.chip,
+            border = if (anyRecent) C.amber else null,
+            onTap = { open = true },
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 12.dp)) {
+                Text("Bicarb · Ca · Mg ▾", fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("electrolytes", fontSize = 13.sp, color = C.dim, maxLines = 1)
+            }
+        }
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            modifier = Modifier.width(330.dp).background(C.surface),
+        ) {
+            Text(
+                "⚠ " + Precipitates.WARNING,
+                color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 8.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(C.amber).padding(10.dp),
+            )
+            items.forEach { item ->
+                val hist = state.drugHistory[item.id]
+                val next = CodeEngine.nextDose(item.firstDose, item.laterDose, hist?.first ?: 0)
+                val conflict = Precipitates.recentConflict(item.id, state.drugHistory, state.nowOffsetMs)
+                    ?.let { (id, ago) -> Precipitates.flag(vm.item(id)?.chipLabel ?: id, ago) }
+                PressButton(
+                    Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp, vertical = 4.dp),
+                    color = C.chip,
+                    border = if (conflict != null) C.amber else null,
+                    onHold = { t -> open = false; vm.logDrug(item.id, t, true) },
+                    onTap = { t -> open = false; vm.logDrug(item.id, t, false) },
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(item.name, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            when {
+                                conflict != null -> Text(conflict, fontSize = 13.sp, color = C.amber, fontWeight = FontWeight.Bold)
+                                hist != null -> Text("last given ${Fmt.ago(state.nowOffsetMs - hist.second)} ago · x${hist.first}", fontSize = 13.sp, color = C.dim)
+                            }
+                        }
+                        Text(if (item.numberPad) "enter dose" else Fmt.dose(next, item.unit), fontSize = 16.sp, color = C.dim)
+                    }
+                }
+            }
         }
     }
 }

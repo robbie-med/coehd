@@ -246,3 +246,22 @@ class DsedTest {
         assertEquals("Double sequential defibrillation 360 J", org.robbiemed.coderecorder.domain.Fmt.describe(events[1]))
     }
 }
+
+class PrecipitatesTest {
+    private val p = org.robbiemed.coderecorder.domain.Precipitates
+
+    @Test
+    fun bicarbFlagsRecentCalciumBothWays() {
+        val hist = mapOf("cacl" to (1 to 60_000L))
+        assertEquals("cacl" to 80_000L, p.recentConflict("bicarb", hist, 140_000))
+        assertEquals("bicarb" to 30_000L, p.recentConflict("cagluc", mapOf("bicarb" to (1 to 110_000L)), 140_000))
+    }
+
+    @Test
+    fun noFlagOutsideWindowOrForOtherDrugs() {
+        val hist = mapOf("cacl" to (1 to 0L), "bicarb" to (1 to 0L))
+        assertEquals(null, p.recentConflict("bicarb", hist, p.WINDOW_MS + 1))
+        assertEquals(null, p.recentConflict("mag", hist, 1_000))
+        assertEquals(null, p.recentConflict("epi", hist, 1_000))
+    }
+}

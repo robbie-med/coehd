@@ -55,6 +55,13 @@ class Repository(private val db: AppDatabase, private val time: TimeSource, priv
             val have = dao.catalog().map { it.id }.toSet()
             val base = (dao.catalog().maxOfOrNull { it.sortOrder } ?: 0) + 1
             dao.upsertCatalog(Seed.catalog().filter { it.id !in have }.mapIndexed { i, c -> c.copy(sortOrder = base + i) })
+            if (installedVersion < 3) {
+                // Move the default electrolytes into the menu unless the user already placed them elsewhere.
+                val moved = dao.catalog().filter {
+                    it.id in Seed.ELECTROLYTE_IDS && (it.placement == Placement.QUICK || it.id == "cagluc" && it.placement == Placement.CATALOG)
+                }.map { it.copy(placement = Placement.ELECTROLYTES) }
+                if (moved.isNotEmpty()) dao.upsertCatalog(moved)
+            }
         }
         return Seed.VERSION
     }

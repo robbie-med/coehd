@@ -34,6 +34,7 @@ import org.robbiemed.coderecorder.domain.CodeEngine
 import org.robbiemed.coderecorder.domain.CodeState
 import org.robbiemed.coderecorder.domain.Export
 import org.robbiemed.coderecorder.domain.Fmt
+import org.robbiemed.coderecorder.domain.Precipitates
 import org.robbiemed.coderecorder.domain.Handoff
 import org.robbiemed.coderecorder.service.CodeService
 import org.robbiemed.coderecorder.service.RecorderState
@@ -60,7 +61,7 @@ sealed interface Sheet {
     data class Outcome(val sessionId: String, val endElapsed: Long) : Sheet
 }
 
-data class UndoInfo(val eventId: String, val text: String, val untilElapsed: Long)
+data class UndoInfo(val eventId: String, val text: String, val untilElapsed: Long, val warning: String? = null)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -107,8 +108,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun running(): SessionEntity? = active.value?.takeIf { it.status == SessionStatus.RUNNING }
         ?: repo.dao.active()?.takeIf { it.status == SessionStatus.RUNNING }
 
-    private fun logged(e: EventEntity, open: Sheet? = null) {
-        undo.value = UndoInfo(e.id, Fmt.describe(e), SystemClock.elapsedRealtime() + settings.value.undoWindowSec * 1000L)
+    private fun logged(e: EventEntity, open: Sheet? = null, warning: String? = null) {
+        undo.value = UndoInfo(e.id, Fmt.describe(e), SystemClock.elapsedRealtime() + settings.value.undoWindowSec * 1000L, warning)
         if (open != null) sheet.value = open
     }
 
@@ -181,7 +182,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val prior = repo.priorDoses(s.id, item.id)
         val dose = if (item.numberPad) null else CodeEngine.nextDose(item.firstDose, item.laterDose, prior)
         val e = repo.log(s, drugTemplate(item, dose), pressElapsed)
-        logged(e, if (item.numberPad || dose == null) Sheet.Edit(e.id, numberPad = true) else if (hold) Sheet.Edit(e.id) else null)
+        // Bicarbonate/calcium: flag it if the other was logged recently (never blocks the dose).
+        val warning = codeState.value?.let { st -> Precipitates.recentConflict(item.id, st.drugHistory, e.eventOffsetMs) }
+            ?.let { (otherId, ago) -> Precipitates.flag(item(otherId)?.name ?: otherId, ago) }
+        logged(e, if (item.numberPad || dose == null) Sheet.Edit(e.id, numberPad = true) else if (hold) Sheet.Edit(e.id) else null, warning)
     }
 
     private fun infusionTemplate(item: CatalogItem, subtype: String) = EventEntity(
@@ -365,4 +369,5 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun quickRow(items: List<CatalogItem>) = items.filter { it.placement == Placement.QUICK && !it.hidden && it.kind != CatalogKind.PROCEDURE }
+    fun electrolytes(items: List<CatalogItem>) = items.filter { it.placement == Placement.ELECTROLYTES && !it.hidden && it.kind != CatalogKind.PROCEDURE }
 }

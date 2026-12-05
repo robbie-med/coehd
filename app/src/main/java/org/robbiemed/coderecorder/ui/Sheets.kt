@@ -57,6 +57,7 @@ import org.robbiemed.coderecorder.data.SessionEntity
 import org.robbiemed.coderecorder.data.Subtype
 import org.robbiemed.coderecorder.domain.CodeEngine
 import org.robbiemed.coderecorder.domain.Fmt
+import org.robbiemed.coderecorder.domain.Precipitates
 import org.robbiemed.coderecorder.domain.Handoff
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -382,6 +383,7 @@ fun DrugsSheet(vm: MainViewModel) {
         else -> listOf(Fmt.dose(CodeEngine.nextDose(i.firstDose, i.laterDose, st?.drugHistory?.get(i.id)?.first ?: 0), i.unit), i.route.orEmpty()).joinToString(" ")
     }
     fun sub(i: CatalogItem): String? {
+        st?.let { s -> Precipitates.recentConflict(i.id, s.drugHistory, now) }?.let { (id, ago) -> return "⚠ " + Precipitates.flag(vm.item(id)?.chipLabel ?: id, ago) }
         st?.runningInfusions?.get(i.id)?.let { return "running " + Fmt.dose(it.dose, it.unit).ifEmpty { "(rate not entered)" } }
         val h = st?.drugHistory?.get(i.id) ?: return null
         return "last given ${Fmt.ago(now - h.second)} ago · x${h.first}"
@@ -394,7 +396,7 @@ fun DrugsSheet(vm: MainViewModel) {
             items(drugs.filter { it.name.contains(q, true) || it.chipLabel.contains(q, true) }, key = { it.id }) { DrugRow(it, info(it), sub(it), vm) }
         } else {
             val recent = st?.drugHistory?.entries?.sortedByDescending { it.value.second }?.mapNotNull { e -> drugs.firstOrNull { it.id == e.key } }.orEmpty()
-            val fav = drugs.filter { it.favorite || it.placement == Placement.QUICK || it.placement == Placement.PRIMARY }
+            val fav = drugs.filter { it.favorite || it.placement == Placement.QUICK || it.placement == Placement.ELECTROLYTES || it.placement == Placement.PRIMARY }
             val top = (recent.take(5) + fav).distinctBy { it.id }
             item { SectionTitle("Favorites and recent") }
             items(top, key = { "top_" + it.id }) { DrugRow(it, info(it), sub(it), vm) }

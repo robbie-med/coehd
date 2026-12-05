@@ -46,6 +46,7 @@ Test emulator (ports claimed in `~/Projects/PORTS.md`):
 - **First touch.** Buttons record `elapsedRealtime()` at finger-down, not at release, and that is the event time. A gloved finger that slides inside a button still counts as a tap.
 - **Extra fields.** Events have `subtype` (DEFIB/DSED/SYNC/PACING, infusion START/RATE/STOP, ROSC/REARREST/TOD/TRANSFER/CYCLE, and the handoff field key). Sessions have `status`, `bootCount`, `zoneId` and `endOffsetMs`. Catalog items have `shortName`, `group`, `favorite`, `options` and `inputs`, which drive the EVENTS detail sheets.
 - **Number-pad drugs** log on the tap with no dose and open the big-key number pad. Dismissing the pad keeps the event without a dose.
+- **Electrolytes menu.** Bicarbonate, calcium chloride, calcium gluconate and magnesium share one quick-row chip that opens a dropdown (placement `ELECTROLYTES`, editable in Catalog). The dropdown always shows the bicarbonate/calcium precipitation warning. When the other drug was logged in the last 10 minutes, the row is flagged amber, and so is the undo bar after logging (`domain/Precipitates.kt`). This is the one deliberate exception to the spec's "no interval warnings", and it never blocks a dose.
 - **Pulse present** on the rhythm sheet logs ROSC at the rhythm-check time.
 - **Alerts** use two sounds: higher chimes for the CPR cycle and lower chimes for epinephrine. If a code is restored after process death, thresholds that were already crossed do not replay.
 - **Tapping the cycle clock** restarts it and logs "CPR cycle clock restarted", so the restart is recorded in the log.
@@ -54,7 +55,7 @@ Test emulator (ports claimed in `~/Projects/PORTS.md`):
 
 ## Open items (from the spec)
 
-- Drug defaults have been checked against AHA 2025: see `AHA_2025_REVIEW.md`. Still to do: decide on bicarb/calcium/magnesium on the quick row, confirm the alteplase dose, and check against the ED's stocked concentrations.
+- Drug defaults have been checked against AHA 2025: see `AHA_2025_REVIEW.md`. Still to do: confirm the alteplase dose and check against the ED's stocked concentrations.
 - Confirm hospital policy on recording audio with a personal device.
 - Final app name, license (GPL-3.0 if any CPR Beat code is reused), and tablet layout.
 - Doze: **tested 04DEC2026 on a Pixel 7a (Android 17, API 37), signed release build.** I started a code and logged epinephrine at T+00:01. Then I locked the screen, unplugged the charger in software (`dumpsys battery unplug`) and forced deep idle (`dumpsys deviceidle force-idle`). It stayed in deep IDLE for the whole 10-minute locked run. All four alerts fired on the alarm stream (sound and vibration), each within 0.25 s of its expected time: cycle 1:45 (+0.23 s), cycle 2:00 (+0.09 s), epi 3:00 (+0.10 s) and epi 5:00 (+0.15 s). The process was never frozen or killed. On wake the code showed over the secure lock screen with the clock correct, and it went back behind the lock screen after END CODE. Ringer was on silent, and the alarm stream still played.
